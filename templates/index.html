@@ -1,0 +1,2248 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Food Diary - 이미지 업로드 테스트</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+          Oxygen, Ubuntu, Cantarell, sans-serif;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        min-height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 20px;
+      }
+
+      .container {
+        background: white;
+        border-radius: 20px;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        padding: 40px;
+        max-width: 600px;
+        width: 100%;
+      }
+
+      h1 {
+        color: #333;
+        margin-bottom: 10px;
+        font-size: 28px;
+      }
+
+      .subtitle {
+        color: #666;
+        margin-bottom: 30px;
+        font-size: 14px;
+      }
+
+      .upload-area {
+        border: 2px dashed #667eea;
+        border-radius: 10px;
+        padding: 40px;
+        text-align: center;
+        background: #f8f9ff;
+        transition: all 0.3s ease;
+        cursor: pointer;
+      }
+
+      .upload-area:hover {
+        border-color: #764ba2;
+        background: #f0f1ff;
+      }
+
+      .upload-area.dragover {
+        border-color: #764ba2;
+        background: #e8e9ff;
+        transform: scale(1.02);
+      }
+
+      .file-input {
+        display: none;
+      }
+
+      .upload-icon {
+        font-size: 48px;
+        margin-bottom: 10px;
+      }
+
+      .upload-text {
+        color: #667eea;
+        font-size: 16px;
+        font-weight: 500;
+        margin-bottom: 5px;
+      }
+
+      .upload-hint {
+        color: #999;
+        font-size: 12px;
+      }
+
+      .btn {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border: none;
+        padding: 12px 30px;
+        border-radius: 25px;
+        font-size: 16px;
+        font-weight: 600;
+        cursor: pointer;
+        margin-top: 20px;
+        width: 100%;
+        transition: all 0.3s ease;
+      }
+
+      .btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+      }
+
+      .btn:disabled {
+        background: #ccc;
+        cursor: not-allowed;
+        transform: none;
+      }
+
+      .result {
+        margin-top: 30px;
+        padding: 20px;
+        background: #f8f9ff;
+        border-radius: 10px;
+        display: none;
+      }
+
+      .result.show {
+        display: block;
+        animation: slideIn 0.3s ease;
+      }
+
+      @keyframes slideIn {
+        from {
+          opacity: 0;
+          transform: translateY(-10px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      .result h3 {
+        color: #333;
+        margin-bottom: 15px;
+        font-size: 18px;
+      }
+
+      .result pre {
+        background: white;
+        padding: 15px;
+        border-radius: 5px;
+        overflow-x: auto;
+        font-size: 12px;
+        color: #333;
+        margin-bottom: 15px;
+      }
+
+      .preview-image {
+        max-width: 100%;
+        border-radius: 10px;
+        box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+      }
+
+      .selected-file {
+        margin-top: 15px;
+        color: #667eea;
+        font-weight: 500;
+      }
+
+      .loading {
+        display: none;
+        text-align: center;
+        margin-top: 20px;
+      }
+
+      .loading.show {
+        display: block;
+      }
+
+      .spinner {
+        border: 3px solid #f3f3f3;
+        border-top: 3px solid #667eea;
+        border-radius: 50%;
+        width: 40px;
+        height: 40px;
+        animation: spin 1s linear infinite;
+        margin: 0 auto;
+      }
+
+      @keyframes spin {
+        0% {
+          transform: rotate(0deg);
+        }
+        100% {
+          transform: rotate(360deg);
+        }
+      }
+
+      .error {
+        background: #fee;
+        color: #c33;
+        padding: 15px;
+        border-radius: 5px;
+        margin-top: 15px;
+        display: none;
+      }
+
+      .error.show {
+        display: block;
+      }
+
+      .exif-info {
+        background: white;
+        padding: 15px;
+        border-radius: 5px;
+        margin-bottom: 15px;
+      }
+
+      .exif-info h4 {
+        color: #667eea;
+        margin-bottom: 10px;
+        font-size: 16px;
+      }
+
+      .exif-item {
+        display: flex;
+        margin-bottom: 8px;
+        font-size: 14px;
+      }
+
+      .exif-label {
+        font-weight: 600;
+        color: #555;
+        min-width: 80px;
+      }
+
+      .exif-value {
+        color: #333;
+      }
+
+      .exif-value.null {
+        color: #999;
+        font-style: italic;
+      }
+
+      details {
+        margin-top: 10px;
+      }
+
+      summary {
+        cursor: pointer;
+        color: #667eea;
+        font-weight: 600;
+        padding: 5px;
+        user-select: none;
+      }
+
+      summary:hover {
+        background: #f0f1ff;
+        border-radius: 3px;
+      }
+
+      .raw-exif {
+        margin-top: 10px;
+        background: #f8f9ff;
+        padding: 10px;
+        border-radius: 5px;
+        font-size: 12px;
+        max-height: 300px;
+        overflow-y: auto;
+      }
+
+      .address-info {
+        background: white;
+        padding: 15px;
+        border-radius: 5px;
+        margin-bottom: 15px;
+        border-left: 4px solid #667eea;
+      }
+
+      .address-info h4 {
+        color: #667eea;
+        margin-bottom: 10px;
+        font-size: 16px;
+      }
+
+      .address-text {
+        color: #333;
+        font-size: 14px;
+        line-height: 1.6;
+      }
+
+      .restaurants-info {
+        background: white;
+        padding: 15px;
+        border-radius: 5px;
+        margin-bottom: 15px;
+      }
+
+      .restaurants-info h4 {
+        color: #667eea;
+        margin-bottom: 15px;
+        font-size: 16px;
+      }
+
+      .restaurant-item {
+        background: #f8f9ff;
+        padding: 12px;
+        border-radius: 5px;
+        margin-bottom: 10px;
+        border-left: 3px solid #667eea;
+      }
+
+      .restaurant-item:hover {
+        background: #f0f1ff;
+      }
+
+      .restaurant-name {
+        font-weight: 600;
+        color: #333;
+        font-size: 15px;
+        margin-bottom: 5px;
+      }
+
+      .restaurant-name a {
+        color: #667eea;
+        text-decoration: none;
+      }
+
+      .restaurant-name a:hover {
+        text-decoration: underline;
+      }
+
+      .restaurant-meta {
+        font-size: 13px;
+        color: #666;
+        margin-bottom: 3px;
+      }
+
+      .restaurant-distance {
+        display: inline-block;
+        background: #667eea;
+        color: white;
+        padding: 2px 8px;
+        border-radius: 10px;
+        font-size: 11px;
+        font-weight: 600;
+        margin-right: 5px;
+      }
+
+      .no-data {
+        color: #999;
+        font-style: italic;
+        text-align: center;
+        padding: 20px;
+      }
+
+      .kakao-error {
+        background: #fee;
+        color: #c33;
+        padding: 12px;
+        border-radius: 5px;
+        margin-bottom: 15px;
+        border-left: 4px solid #c33;
+        font-size: 14px;
+      }
+
+      .ai-inference {
+        background: linear-gradient(135deg, #667eea20 0%, #764ba220 100%);
+        padding: 15px;
+        border-radius: 5px;
+        margin-bottom: 15px;
+        border: 2px solid #667eea;
+      }
+
+      .ai-inference h4 {
+        color: #667eea;
+        margin-bottom: 10px;
+        font-size: 16px;
+      }
+
+      .ai-badge {
+        display: inline-block;
+        background: #667eea;
+        color: white;
+        padding: 4px 10px;
+        border-radius: 12px;
+        font-size: 12px;
+        font-weight: 600;
+        margin-right: 5px;
+        margin-bottom: 5px;
+      }
+
+      .confidence-bar {
+        height: 8px;
+        background: #eee;
+        border-radius: 4px;
+        overflow: hidden;
+        margin-top: 5px;
+      }
+
+      .confidence-fill {
+        height: 100%;
+        background: linear-gradient(90deg, #667eea, #764ba2);
+        transition: width 0.3s ease;
+      }
+
+      .predicted-place {
+        background: linear-gradient(135deg, #ffd70020 0%, #ffed4e20 100%);
+        padding: 15px;
+        border-radius: 5px;
+        margin-bottom: 15px;
+        border: 3px solid #ffd700;
+        position: relative;
+      }
+
+      .predicted-place::before {
+        content: "🏆";
+        position: absolute;
+        top: -15px;
+        left: 15px;
+        font-size: 30px;
+      }
+
+      .predicted-place h4 {
+        color: #d4af37;
+        margin-bottom: 10px;
+        font-size: 18px;
+        margin-top: 5px;
+      }
+
+      .predicted-score {
+        display: inline-block;
+        background: #ffd700;
+        color: #333;
+        padding: 3px 10px;
+        border-radius: 12px;
+        font-size: 13px;
+        font-weight: 700;
+        margin-left: 10px;
+      }
+
+      .ai-skip-notice {
+        background: #f0f1ff;
+        color: #667eea;
+        padding: 10px;
+        border-radius: 5px;
+        text-align: center;
+        font-size: 13px;
+        margin-bottom: 15px;
+      }
+
+      /* 탭 UI */
+      .tabs {
+        display: flex;
+        border-bottom: 2px solid #e0e0e0;
+        margin-bottom: 20px;
+        gap: 5px;
+      }
+
+      .tab {
+        padding: 12px 24px;
+        background: #f5f5f5;
+        border: none;
+        border-radius: 8px 8px 0 0;
+        cursor: pointer;
+        font-size: 15px;
+        font-weight: 600;
+        color: #666;
+        transition: all 0.3s ease;
+        position: relative;
+        bottom: -2px;
+      }
+
+      .tab:hover {
+        background: #e8e9ff;
+        color: #667eea;
+      }
+
+      .tab.active {
+        background: white;
+        color: #667eea;
+        border-bottom: 2px solid white;
+      }
+
+      .tab-content {
+        display: none;
+      }
+
+      .tab-content.active {
+        display: block;
+      }
+
+      .tab-badge {
+        display: inline-block;
+        background: #667eea;
+        color: white;
+        padding: 2px 8px;
+        border-radius: 10px;
+        font-size: 11px;
+        margin-left: 5px;
+      }
+
+      /* 리뷰 추천 UI */
+      .review-suggestions {
+        background: #fffbf0;
+        border: 2px dashed #ffa502;
+        border-radius: 12px;
+        padding: 20px;
+        margin-top: 20px;
+      }
+
+      .review-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        min-height: 36px;
+      }
+
+      .review-chip {
+        background: white;
+        border: 1.5px solid #ddd;
+        border-radius: 20px;
+        padding: 8px 16px;
+        font-size: 14px;
+        color: #333;
+        cursor: pointer;
+        transition: all 0.2s;
+        display: inline-block;
+        max-width: 100%;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .review-chip:hover {
+        background: #667eea;
+        color: white;
+        border-color: #667eea;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 8px rgba(102, 126, 234, 0.3);
+      }
+
+      .review-chip.good:hover {
+        background: #27ae60;
+        border-color: #27ae60;
+      }
+
+      .review-chip.bad:hover {
+        background: #e67e22;
+        border-color: #e67e22;
+      }
+
+      /* 질문 2개 UI */
+      .record-completion {
+        background: #f8f9ff;
+        border: 2px solid #667eea;
+        border-radius: 12px;
+        padding: 25px;
+        margin-top: 20px;
+        display: none;
+      }
+
+      .record-completion h3 {
+        color: #667eea;
+        font-size: 20px;
+        margin-bottom: 20px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .question-group {
+        margin-bottom: 20px;
+      }
+
+      .question-label {
+        display: block;
+        color: #333;
+        font-weight: 600;
+        margin-bottom: 8px;
+        font-size: 15px;
+      }
+
+      .question-input {
+        width: 100%;
+        padding: 12px 15px;
+        border: 2px solid #e0e0e0;
+        border-radius: 8px;
+        font-size: 14px;
+        transition: all 0.3s ease;
+        font-family: inherit;
+      }
+
+      .question-input:focus {
+        outline: none;
+        border-color: #667eea;
+        box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+      }
+
+      .question-hint {
+        color: #999;
+        font-size: 12px;
+        margin-top: 5px;
+      }
+
+      .compose-btn {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border: none;
+        padding: 14px 30px;
+        border-radius: 25px;
+        font-size: 16px;
+        font-weight: 600;
+        cursor: pointer;
+        width: 100%;
+        transition: all 0.3s ease;
+        margin-top: 10px;
+      }
+
+      .compose-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 25px rgba(102, 126, 234, 0.3);
+      }
+
+      .compose-btn:disabled {
+        background: #ccc;
+        cursor: not-allowed;
+        transform: none;
+      }
+
+      /* 기록 카드 */
+      .record-card {
+        background: white;
+        border-radius: 12px;
+        padding: 25px;
+        margin-top: 20px;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        display: none;
+      }
+
+      .record-card h3 {
+        color: #667eea;
+        font-size: 20px;
+        margin-bottom: 20px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .record-title {
+        font-size: 22px;
+        font-weight: 700;
+        color: #333;
+        margin-bottom: 12px;
+      }
+
+      .record-oneline {
+        font-size: 16px;
+        color: #666;
+        line-height: 1.6;
+        margin-bottom: 20px;
+        padding: 15px;
+        background: #f8f9ff;
+        border-radius: 8px;
+        border-left: 4px solid #667eea;
+      }
+
+      .record-tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 20px;
+      }
+
+      .record-tag {
+        background: #667eea;
+        color: white;
+        padding: 6px 14px;
+        border-radius: 20px;
+        font-size: 13px;
+        font-weight: 500;
+      }
+
+      .record-section {
+        margin-bottom: 20px;
+      }
+
+      .record-section-title {
+        font-weight: 700;
+        color: #333;
+        margin-bottom: 10px;
+        font-size: 15px;
+      }
+
+      .record-section-content {
+        color: #666;
+        line-height: 1.6;
+        padding-left: 10px;
+      }
+
+      .record-bullets {
+        list-style: none;
+        padding: 0;
+      }
+
+      .record-bullets li {
+        padding: 8px 0;
+        padding-left: 25px;
+        position: relative;
+        color: #666;
+        line-height: 1.5;
+      }
+
+      .record-bullets li:before {
+        content: "•";
+        color: #667eea;
+        font-weight: bold;
+        position: absolute;
+        left: 8px;
+      }
+
+      .share-caption-box {
+        background: #f8f9ff;
+        border: 2px dashed #667eea;
+        border-radius: 8px;
+        padding: 15px;
+        margin-top: 15px;
+        position: relative;
+      }
+
+      .share-caption-text {
+        color: #333;
+        line-height: 1.6;
+        font-size: 14px;
+        margin-bottom: 10px;
+      }
+
+      .copy-btn {
+        background: #667eea;
+        color: white;
+        border: none;
+        padding: 8px 20px;
+        border-radius: 20px;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s ease;
+      }
+
+      .copy-btn:hover {
+        background: #764ba2;
+      }
+
+      .copy-btn:active {
+        transform: scale(0.95);
+      }
+
+      .meal-time-badge {
+        display: inline-block;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 6px 14px;
+        border-radius: 20px;
+        font-size: 14px;
+        font-weight: 600;
+        margin-left: 10px;
+      }
+
+      /* 메뉴 추론 UI */
+      .menu-option {
+        margin-top: 15px;
+        padding: 15px;
+        background: #f0f1ff;
+        border-radius: 8px;
+      }
+
+      .menu-option label {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        cursor: pointer;
+        font-size: 14px;
+        font-weight: 600;
+        color: #333;
+      }
+
+      .menu-option input[type="checkbox"] {
+        width: 18px;
+        height: 18px;
+        cursor: pointer;
+      }
+
+      .menu-inference-section {
+        background: #f8f9ff;
+        border: 2px solid #667eea;
+        border-radius: 12px;
+        padding: 20px;
+        margin-top: 15px;
+        display: none;
+      }
+
+      .menu-inference-section h4 {
+        color: #667eea;
+        font-size: 18px;
+        margin-bottom: 15px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .menu-candidates {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-bottom: 15px;
+      }
+
+      .menu-btn {
+        background: white;
+        border: 2px solid #667eea;
+        color: #667eea;
+        padding: 10px 18px;
+        border-radius: 25px;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .menu-btn:hover {
+        background: #667eea;
+        color: white;
+        transform: translateY(-2px);
+      }
+
+      .menu-btn.selected {
+        background: #667eea;
+        color: white;
+        box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+      }
+
+      .menu-confidence {
+        font-size: 11px;
+        opacity: 0.8;
+      }
+
+      .menu-custom-input-group {
+        margin-top: 15px;
+      }
+
+      .menu-custom-input-group label {
+        display: block;
+        color: #333;
+        font-weight: 600;
+        margin-bottom: 8px;
+        font-size: 14px;
+      }
+
+      .menu-custom-input {
+        width: 100%;
+        padding: 10px 15px;
+        border: 2px solid #e0e0e0;
+        border-radius: 8px;
+        font-size: 14px;
+        transition: all 0.3s ease;
+      }
+
+      .menu-custom-input:focus {
+        outline: none;
+        border-color: #667eea;
+        box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+      }
+
+      .selected-menu-display {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 12px 20px;
+        border-radius: 8px;
+        margin-top: 15px;
+        font-weight: 600;
+        font-size: 15px;
+        text-align: center;
+      }
+
+      .menu-detected-items {
+        margin-top: 10px;
+        padding: 10px;
+        background: #f0f1ff;
+        border-radius: 6px;
+        font-size: 13px;
+        color: #666;
+      }
+
+      .menu-note {
+        margin-top: 10px;
+        font-size: 12px;
+        color: #999;
+        font-style: italic;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h1>🍽️ Food Diary</h1>
+      <p class="subtitle">이미지 업로드 & AI 기반 식당 추천 테스트 페이지</p>
+
+      <form id="uploadForm">
+        <div class="upload-area" id="uploadArea">
+          <div class="upload-icon">📷</div>
+          <div class="upload-text">클릭하거나 파일을 드래그하세요</div>
+          <div class="upload-hint">JPG, PNG, GIF, WEBP 지원</div>
+          <input
+            type="file"
+            id="fileInput"
+            class="file-input"
+            accept="image/*"
+            required
+          />
+        </div>
+
+        <div id="selectedFile" class="selected-file"></div>
+
+        <!-- 메뉴 추론 옵션 -->
+        <div class="menu-option">
+          <label>
+            <input type="checkbox" id="enableMenuCheckbox" />
+            <span>🍔 메뉴 추론 포함 (비용 발생)</span>
+          </label>
+        </div>
+
+        <button type="submit" class="btn" id="uploadBtn" disabled>
+          업로드
+        </button>
+      </form>
+
+      <div class="loading" id="loading">
+        <div class="spinner"></div>
+        <p style="margin-top: 10px; color: #667eea">업로드 중...</p>
+      </div>
+
+      <div class="error" id="error"></div>
+
+      <div class="result" id="result">
+        <h3>✅ 업로드 성공!</h3>
+
+        <!-- Kakao 에러 표시 -->
+        <div class="kakao-error" id="kakaoError" style="display: none"></div>
+
+        <!-- 주소 정보 -->
+        <div class="address-info" id="addressInfo" style="display: none">
+          <h4>📍 촬영 장소</h4>
+          <div class="address-text" id="addressText"></div>
+        </div>
+
+        <!-- 탭 메뉴 -->
+        <div class="tabs" id="resultTabs" style="display: none">
+          <button class="tab active" onclick="switchTab('basic')">
+            📍 거리순
+          </button>
+          <button class="tab" onclick="switchTab('ai')">
+            🤖 AI 추천
+            <span class="tab-badge" id="aiTabBadge">NEW</span>
+          </button>
+        </div>
+
+        <!-- 기본 정렬 탭 (기본 활성) -->
+        <div class="tab-content active" id="basicTab">
+          <!-- 기본 거리순 식당 목록 -->
+          <div
+            class="restaurants-info"
+            id="basicRestaurantsInfo"
+            style="display: none"
+          >
+            <h4>
+              🍴 주변 음식점 (<span id="basicRestaurantCount">0</span>개) -
+              <span style="color: #999; font-size: 13px">거리순</span>
+            </h4>
+            <div id="basicRestaurantsList"></div>
+          </div>
+        </div>
+
+        <!-- AI 추천 탭 -->
+        <div class="tab-content" id="aiTab">
+          <!-- AI 음식 분석 -->
+          <div class="ai-inference" id="aiInference" style="display: none">
+            <h4>🤖 AI 음식 분석</h4>
+            <div style="margin-bottom: 8px">
+              <strong>카테고리:</strong>
+              <span class="ai-badge" id="foodCategory"></span>
+            </div>
+            <div style="margin-bottom: 8px">
+              <strong>키워드:</strong> <span id="dishKeywords"></span>
+            </div>
+            <div style="margin-bottom: 8px">
+              <strong>요약:</strong>
+              <span id="shortSummary" style="color: #666"></span>
+            </div>
+            <div>
+              <strong>확신도:</strong> <span id="confidenceText">0%</span>
+              <div class="confidence-bar">
+                <div
+                  class="confidence-fill"
+                  id="confidenceFill"
+                  style="width: 0%"
+                ></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- AI 재정렬 생략 안내 -->
+          <div class="ai-skip-notice" id="aiSkipNotice" style="display: none">
+            ℹ️ AI 추론 생략 (후보 식당이 적어 거리 기반 정렬 사용)
+          </div>
+
+          <!-- 최종 추천 식당 -->
+          <div
+            class="predicted-place"
+            id="predictedPlace"
+            style="display: none"
+          >
+            <h4>
+              최종 추천 식당<span
+                class="predicted-score"
+                id="predictedScore"
+              ></span>
+            </h4>
+            <div id="predictedContent"></div>
+          </div>
+
+          <!-- AI 재정렬 식당 목록 -->
+          <div
+            class="restaurants-info"
+            id="aiRestaurantsInfo"
+            style="display: none"
+          >
+            <h4 id="aiRestaurantsTitle">
+              🍴 주변 음식점 (<span id="aiRestaurantCount">0</span>개)
+            </h4>
+            <div id="aiRestaurantsList"></div>
+          </div>
+        </div>
+
+        <!-- EXIF 정보 표시 -->
+        <div class="exif-info" id="exifInfo">
+          <h4>📸 EXIF 메타데이터</h4>
+          <div class="exif-item">
+            <span class="exif-label">촬영 시간:</span>
+            <span class="exif-value" id="takenAt">-</span>
+          </div>
+          <div class="exif-item">
+            <span class="exif-label">위도:</span>
+            <span class="exif-value" id="latitude">-</span>
+          </div>
+          <div class="exif-item">
+            <span class="exif-label">경도:</span>
+            <span class="exif-value" id="longitude">-</span>
+          </div>
+
+          <!-- Raw EXIF 데이터 -->
+          <details id="rawExifDetails">
+            <summary>🔍 상세 EXIF 데이터</summary>
+            <div class="raw-exif">
+              <pre id="rawExif"></pre>
+            </div>
+          </details>
+        </div>
+
+        <!-- 전체 응답 JSON -->
+        <details>
+          <summary>📄 전체 응답 데이터</summary>
+          <pre id="jsonResponse"></pre>
+        </details>
+
+        <!-- 이미지 미리보기 -->
+        <img id="previewImage" class="preview-image" alt="업로드된 이미지" />
+
+        <!-- 메뉴 추론 결과 -->
+        <div class="menu-inference-section" id="menuInferenceSection">
+          <h4>🍔 먹은 메뉴</h4>
+
+          <div
+            id="menuPlaceInfo"
+            style="
+              display: none;
+              margin-bottom: 15px;
+              padding: 10px;
+              background: #f0f1ff;
+              border-radius: 6px;
+              font-size: 14px;
+            "
+          >
+            <strong style="color: #667eea">📍 선택된 음식점:</strong>
+            <span id="menuPlaceName"></span>
+            <div style="margin-top: 5px; font-size: 12px; color: #999">
+              이 음식점의 메뉴 중에서 사진과 일치하는 메뉴를 추론합니다
+            </div>
+          </div>
+
+          <div id="menuCandidatesDiv" style="display: none">
+            <div style="margin-bottom: 10px; color: #666; font-size: 14px">
+              메뉴를 선택하거나 직접 입력하세요
+            </div>
+            <div class="menu-candidates" id="menuCandidates"></div>
+          </div>
+
+          <div
+            class="menu-detected-items"
+            id="menuDetectedItems"
+            style="display: none"
+          >
+            <strong>📸 사진에서 보이는 항목:</strong>
+            <span id="menuDetectedItemsText"></span>
+          </div>
+
+          <div class="menu-custom-input-group">
+            <label for="menuCustomInput">
+              📝 직접 입력 (선택한 메뉴보다 우선)
+            </label>
+            <input
+              type="text"
+              id="menuCustomInput"
+              class="menu-custom-input"
+              placeholder="예: 치즈버거 세트"
+              maxlength="50"
+            />
+          </div>
+
+          <div
+            class="selected-menu-display"
+            id="selectedMenuDisplay"
+            style="display: none"
+          >
+            ✅ 선택된 메뉴: <span id="selectedMenuText"></span>
+          </div>
+
+          <div class="menu-note" id="menuNote"></div>
+        </div>
+
+        <!-- 다른 사람들의 평가 추천 -->
+        <div
+          class="review-suggestions"
+          id="reviewSuggestions"
+          style="display: none"
+        >
+          <h4 style="color: #667eea; font-size: 16px; margin-bottom: 15px">
+            💬 다른 사람들의 평가 (클릭하면 자동 입력)
+          </h4>
+
+          <div style="margin-bottom: 20px">
+            <div
+              style="
+                font-weight: 600;
+                color: #27ae60;
+                margin-bottom: 10px;
+                font-size: 14px;
+              "
+            >
+              ✅ 좋은 점
+            </div>
+            <div class="review-chips" id="goodReviewChips"></div>
+          </div>
+
+          <div>
+            <div
+              style="
+                font-weight: 600;
+                color: #e67e22;
+                margin-bottom: 10px;
+                font-size: 14px;
+              "
+            >
+              ⚠️ 아쉬운 점
+            </div>
+            <div class="review-chips" id="badReviewChips"></div>
+          </div>
+
+          <div
+            style="
+              margin-top: 12px;
+              font-size: 12px;
+              color: #999;
+              text-align: center;
+            "
+          >
+            💡 리뷰를 클릭하면 아래 입력창에 자동으로 입력됩니다
+          </div>
+        </div>
+
+        <!-- 질문 2개로 기록 완성하기 -->
+        <div class="record-completion" id="recordCompletion">
+          <h3>✍️ 이 기록을 완성하기</h3>
+
+          <div class="question-group">
+            <label class="question-label" for="questionGood">
+              Q1. 좋았던 점은? <span style="color: #e74c3c">*</span>
+            </label>
+            <input
+              type="text"
+              id="questionGood"
+              class="question-input"
+              placeholder="예: 얼큰한 국물에 고기가 실했어요"
+              maxlength="100"
+            />
+            <div class="question-hint">한 줄로 자유롭게 표현해주세요</div>
+          </div>
+
+          <div class="question-group">
+            <label class="question-label" for="questionBad">
+              Q2. 아쉬운 점이나 메모 (선택)
+            </label>
+            <input
+              type="text"
+              id="questionBad"
+              class="question-input"
+              placeholder="예: 좀 짰어요 (없으면 비워두세요)"
+              maxlength="100"
+            />
+            <div class="question-hint">선택 사항입니다</div>
+          </div>
+
+          <button
+            class="compose-btn"
+            id="composeBtn"
+            onclick="generateRecord()"
+          >
+            🎨 요약 생성
+          </button>
+        </div>
+
+        <!-- 생성된 기록 카드 -->
+        <div class="record-card" id="recordCard">
+          <h3>📝 내 기록</h3>
+
+          <div class="record-title" id="recordTitle"></div>
+          <div class="record-oneline" id="recordOneline"></div>
+
+          <div class="record-tags" id="recordTags"></div>
+
+          <div class="record-section">
+            <div class="record-section-title">👍 좋았던 점</div>
+            <div class="record-section-content" id="recordGood"></div>
+          </div>
+
+          <div
+            class="record-section"
+            id="recordBadSection"
+            style="display: none"
+          >
+            <div class="record-section-title">💭 메모</div>
+            <div class="record-section-content" id="recordBad"></div>
+          </div>
+
+          <div class="record-section">
+            <div class="record-section-title">📌 요약</div>
+            <ul class="record-bullets" id="recordBullets"></ul>
+          </div>
+
+          <div class="share-caption-box">
+            <div style="font-weight: 600; margin-bottom: 8px; color: #667eea">
+              📱 공유용 캡션
+            </div>
+            <div class="share-caption-text" id="shareCaption"></div>
+            <button class="copy-btn" onclick="copyCaption()">📋 복사</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const uploadArea = document.getElementById("uploadArea");
+      const fileInput = document.getElementById("fileInput");
+      const uploadForm = document.getElementById("uploadForm");
+      const uploadBtn = document.getElementById("uploadBtn");
+      const selectedFile = document.getElementById("selectedFile");
+      const result = document.getElementById("result");
+      const jsonResponse = document.getElementById("jsonResponse");
+      const previewImage = document.getElementById("previewImage");
+      const loading = document.getElementById("loading");
+      const errorDiv = document.getElementById("error");
+
+      // 전역 변수로 업로드 결과 저장
+      let uploadedData = null;
+      let aiDataLoaded = false;
+      let selectedMenuName = null;
+      let currentRestaurantForReviews = null;
+
+      // 탭 전환 함수
+      async function switchTab(tabName) {
+        // 모든 탭 비활성화
+        document.querySelectorAll(".tab").forEach((tab) => {
+          tab.classList.remove("active");
+        });
+        document.querySelectorAll(".tab-content").forEach((content) => {
+          content.classList.remove("active");
+        });
+
+        // 선택된 탭 활성화
+        if (tabName === "basic") {
+          document.querySelector(".tab:first-child").classList.add("active");
+          document.getElementById("basicTab").classList.add("active");
+        } else if (tabName === "ai") {
+          document.querySelector(".tab:last-child").classList.add("active");
+          document.getElementById("aiTab").classList.add("active");
+
+          // AI 탭 클릭 시 아직 로드 안 했으면 로드
+          if (!aiDataLoaded && uploadedData) {
+            await loadAIAnalysis();
+          }
+        }
+      }
+
+      // AI 분석 로드 함수
+      async function loadAIAnalysis() {
+        if (!uploadedData || !uploadedData.filename) return;
+
+        const aiInferenceDiv = document.getElementById("aiInference");
+        const aiSkipNoticeDiv = document.getElementById("aiSkipNotice");
+
+        // 로딩 표시
+        aiSkipNoticeDiv.textContent = "🤖 AI 분석 중...";
+        aiSkipNoticeDiv.style.display = "block";
+
+        try {
+          // 저장된 파일로 AI 재분석 요청
+          const formData = new FormData();
+          formData.append("filename", uploadedData.filename);
+
+          const response = await fetch(
+            `/api/analyze/ai_rerank?filename=${uploadedData.filename}`,
+            {
+              method: "POST",
+            }
+          );
+
+          const aiData = await response.json();
+
+          if (response.ok) {
+            // AI 데이터를 기존 데이터에 병합
+            uploadedData.food_inference = aiData.food_inference;
+            uploadedData.prediction = aiData.prediction;
+
+            // AI 데이터 표시
+            displayAIData(uploadedData);
+            aiDataLoaded = true;
+          } else {
+            throw new Error(aiData.detail || "AI 분석 실패");
+          }
+        } catch (error) {
+          aiSkipNoticeDiv.textContent = `⚠️ AI 분석 실패: ${error.message}`;
+          aiSkipNoticeDiv.style.display = "block";
+        }
+      }
+
+      // 업로드 영역 클릭 시 파일 선택
+      uploadArea.addEventListener("click", () => {
+        fileInput.click();
+      });
+
+      // 파일 선택 시
+      fileInput.addEventListener("change", (e) => {
+        const file = e.target.files[0];
+        if (file) {
+          selectedFile.textContent = `선택된 파일: ${file.name}`;
+          uploadBtn.disabled = false;
+        }
+      });
+
+      // 드래그 앤 드롭
+      uploadArea.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        uploadArea.classList.add("dragover");
+      });
+
+      uploadArea.addEventListener("dragleave", () => {
+        uploadArea.classList.remove("dragover");
+      });
+
+      uploadArea.addEventListener("drop", (e) => {
+        e.preventDefault();
+        uploadArea.classList.remove("dragover");
+
+        const file = e.dataTransfer.files[0];
+        if (file && file.type.startsWith("image/")) {
+          fileInput.files = e.dataTransfer.files;
+          selectedFile.textContent = `선택된 파일: ${file.name}`;
+          uploadBtn.disabled = false;
+        }
+      });
+
+      // AI 데이터만 표시하는 함수
+      function displayAIData(data) {
+        const foodInference = data.food_inference || null;
+        const prediction = data.prediction || {};
+        const kakao = data.kakao || {};
+        const exif = data.exif || {};
+
+        // AI 음식 분석
+        const aiInferenceDiv = document.getElementById("aiInference");
+        const aiSkipNoticeDiv = document.getElementById("aiSkipNotice");
+
+        if (foodInference && !foodInference.error) {
+          // AI 분석 성공
+          document.getElementById("foodCategory").textContent =
+            foodInference.food_category || "알 수 없음";
+
+          const keywords = foodInference.dish_keywords || [];
+          const keywordsHtml = keywords
+            .map((kw) => `<span class="ai-badge">${kw}</span>`)
+            .join("");
+          document.getElementById("dishKeywords").innerHTML =
+            keywordsHtml || '<span style="color: #999;">없음</span>';
+
+          document.getElementById("shortSummary").textContent =
+            foodInference.short_summary || "";
+
+          const confidence = Math.round((foodInference.confidence || 0) * 100);
+          document.getElementById(
+            "confidenceText"
+          ).textContent = `${confidence}%`;
+          document.getElementById(
+            "confidenceFill"
+          ).style.width = `${confidence}%`;
+
+          aiInferenceDiv.style.display = "block";
+          aiSkipNoticeDiv.style.display = "none";
+        } else if (foodInference && foodInference.error) {
+          aiInferenceDiv.style.display = "none";
+          aiSkipNoticeDiv.textContent = `⚠️ AI 분석 실패: ${foodInference.error.message}`;
+          aiSkipNoticeDiv.style.display = "block";
+        } else {
+          aiInferenceDiv.style.display = "none";
+          const candidates = kakao.restaurant_candidates || [];
+          if (candidates.length > 0 && candidates.length < 5) {
+            aiSkipNoticeDiv.style.display = "block";
+          } else {
+            aiSkipNoticeDiv.style.display = "none";
+          }
+        }
+
+        // 최종 추천 식당
+        const predictedPlaceDiv = document.getElementById("predictedPlace");
+        const predictedContentDiv = document.getElementById("predictedContent");
+        const predictedScoreSpan = document.getElementById("predictedScore");
+
+        if (prediction.predicted_place) {
+          const place = prediction.predicted_place;
+          const placeJson = JSON.stringify(place).replace(/"/g, "&quot;");
+
+          let html = `
+                     <div onclick='loadRestaurantReviews(${placeJson})' style="cursor: pointer; padding: 10px; border-radius: 8px; transition: background 0.2s;" onmouseover="this.style.background='#fff3cd'" onmouseout="this.style.background='transparent'">
+                         <div class="restaurant-name" style="font-size: 18px; margin-bottom: 8px;">
+                             <a href="${
+                               place.place_url
+                             }" target="_blank" onclick="event.stopPropagation()">${
+            place.name
+          }</a>
+                         </div>
+                         <div class="restaurant-meta">
+                             <span class="restaurant-distance">${
+                               place.distance
+                             }m</span>
+                             ${place.category_name}
+                         </div>
+                         <div class="restaurant-meta">
+                             📍 ${place.road_address_name || place.address_name}
+                         </div>
+                         ${
+                           place.phone
+                             ? `<div class="restaurant-meta">📞 ${place.phone}</div>`
+                             : ""
+                         }
+                         <div style="margin-top: 8px; font-size: 12px; color: #d4af37; text-align: center;">
+                             💬 클릭하면 다른 사람들의 평가를 볼 수 있어요
+                         </div>
+                     </div>
+                 `;
+
+          predictedContentDiv.innerHTML = html;
+
+          if (place.rerank_score !== undefined) {
+            predictedScoreSpan.textContent = `점수: ${place.rerank_score}`;
+            predictedScoreSpan.style.display = "inline-block";
+          } else {
+            predictedScoreSpan.style.display = "none";
+          }
+
+          predictedPlaceDiv.style.display = "block";
+        } else {
+          predictedPlaceDiv.style.display = "none";
+        }
+
+        // AI 재정렬 리스트
+        const aiRestaurantsInfoDiv =
+          document.getElementById("aiRestaurantsInfo");
+        const aiRestaurantsListDiv =
+          document.getElementById("aiRestaurantsList");
+        const aiRestaurantCountSpan =
+          document.getElementById("aiRestaurantCount");
+        const aiRestaurantsTitleH4 =
+          document.getElementById("aiRestaurantsTitle");
+
+        let aiRestaurants =
+          prediction.restaurant_candidates_reranked ||
+          kakao.restaurant_candidates ||
+          [];
+        const isReranked =
+          prediction.restaurant_candidates_reranked &&
+          prediction.restaurant_candidates_reranked.length > 0;
+
+        if (aiRestaurants.length > 0) {
+          aiRestaurantCountSpan.textContent = aiRestaurants.length;
+
+          if (isReranked && foodInference && !foodInference.error) {
+            aiRestaurantsTitleH4.innerHTML = `🍴 주변 음식점 (<span id="aiRestaurantCount">${aiRestaurants.length}</span>개) - <span style="color: #667eea; font-size: 13px;">AI+거리 기준 정렬</span>`;
+          } else {
+            aiRestaurantsTitleH4.innerHTML = `🍴 주변 음식점 (<span id="aiRestaurantCount">${aiRestaurants.length}</span>개) - <span style="color: #999; font-size: 13px;">거리 순</span>`;
+          }
+
+          let aiRestaurantsHtml = "";
+          aiRestaurants.forEach((restaurant, index) => {
+            if (
+              prediction.predicted_place &&
+              restaurant.id === prediction.predicted_place.id
+            ) {
+              return;
+            }
+
+            const scoreText =
+              restaurant.rerank_score !== undefined
+                ? `<span style="font-size: 11px; color: #667eea; margin-left: 5px;">(점수: ${restaurant.rerank_score})</span>`
+                : "";
+
+            const restaurantJson = JSON.stringify(restaurant).replace(
+              /"/g,
+              "&quot;"
+            );
+            aiRestaurantsHtml += `
+                         <div class="restaurant-item" onclick='loadRestaurantReviews(${restaurantJson})' style="cursor: pointer;">
+                             <div class="restaurant-name">
+                                 ${index + 1}. <a href="${
+              restaurant.place_url
+            }" target="_blank" onclick="event.stopPropagation()">${
+              restaurant.name
+            }</a>
+                                 ${scoreText}
+                             </div>
+                             <div class="restaurant-meta">
+                                 <span class="restaurant-distance">${
+                                   restaurant.distance
+                                 }m</span>
+                                 ${restaurant.category_name}
+                             </div>
+                             <div class="restaurant-meta">
+                                 📍 ${
+                                   restaurant.road_address_name ||
+                                   restaurant.address_name
+                                 }
+                             </div>
+                             ${
+                               restaurant.phone
+                                 ? `<div class="restaurant-meta">📞 ${restaurant.phone}</div>`
+                                 : ""
+                             }
+                             <div style="margin-top: 8px; font-size: 12px; color: #667eea; text-align: center;">
+                                 💬 클릭하면 다른 사람들의 평가를 볼 수 있어요
+                             </div>
+                         </div>
+                     `;
+          });
+
+          aiRestaurantsListDiv.innerHTML =
+            aiRestaurantsHtml ||
+            '<div class="no-data">최종 추천 외 다른 후보가 없습니다.</div>';
+          aiRestaurantsInfoDiv.style.display = "block";
+        } else if (exif.lat && exif.lng) {
+          aiRestaurantCountSpan.textContent = "0";
+          aiRestaurantsListDiv.innerHTML =
+            '<div class="no-data">주변에 음식점이 없습니다.</div>';
+          aiRestaurantsInfoDiv.style.display = "block";
+        } else {
+          aiRestaurantsInfoDiv.style.display = "none";
+        }
+      }
+
+      // 데이터 표시 함수 (초기 업로드 - AI 제외)
+      function displayData(data) {
+        // 전역 변수에 저장
+        uploadedData = data;
+        aiDataLoaded = false;
+        const exif = data.exif || {};
+        const kakao = data.kakao || {};
+        const foodInference = data.food_inference || null;
+        const prediction = data.prediction || {};
+
+        // === EXIF 데이터 ===
+
+        // 촬영 시간 + meal_time
+        const takenAtElement = document.getElementById("takenAt");
+        const mealTime = data.meal_time || null;
+
+        if (exif.taken_at) {
+          const date = new Date(exif.taken_at);
+          let displayText = date.toLocaleString("ko-KR");
+
+          // meal_time 배지 추가
+          if (mealTime && mealTime.label_ko) {
+            displayText += ` <span class="meal-time-badge">${mealTime.label_ko}</span>`;
+          }
+
+          takenAtElement.innerHTML = displayText;
+          takenAtElement.classList.remove("null");
+        } else {
+          takenAtElement.textContent = "EXIF 데이터 없음";
+          takenAtElement.classList.add("null");
+        }
+
+        // 위도
+        const latElement = document.getElementById("latitude");
+        if (exif.lat !== null && exif.lat !== undefined) {
+          latElement.textContent = exif.lat.toFixed(6);
+          latElement.classList.remove("null");
+        } else {
+          latElement.textContent = "GPS 데이터 없음";
+          latElement.classList.add("null");
+        }
+
+        // 경도
+        const lngElement = document.getElementById("longitude");
+        if (exif.lng !== null && exif.lng !== undefined) {
+          lngElement.textContent = exif.lng.toFixed(6);
+          lngElement.classList.remove("null");
+        } else {
+          lngElement.textContent = "GPS 데이터 없음";
+          lngElement.classList.add("null");
+        }
+
+        // Raw EXIF 데이터
+        const rawExifElement = document.getElementById("rawExif");
+        if (exif.raw && Object.keys(exif.raw).length > 0) {
+          rawExifElement.textContent = JSON.stringify(exif.raw, null, 2);
+        } else {
+          rawExifElement.textContent = "Raw EXIF 데이터 없음";
+        }
+
+        // AI 데이터는 AI 탭 클릭 시 로드 (비용 절감)
+
+        // === Kakao 데이터 ===
+
+        // Kakao 에러 표시
+        const kakaoErrorDiv = document.getElementById("kakaoError");
+        if (kakao.kakao_error) {
+          kakaoErrorDiv.textContent = `⚠️ Kakao API 오류: ${kakao.kakao_error.message}`;
+          kakaoErrorDiv.style.display = "block";
+        } else {
+          kakaoErrorDiv.style.display = "none";
+        }
+
+        // 주소 표시
+        const addressInfoDiv = document.getElementById("addressInfo");
+        const addressTextDiv = document.getElementById("addressText");
+        if (kakao.address) {
+          let addressHtml = "";
+
+          // 도로명 주소 우선 표시 (더 정확함)
+          if (kakao.address.road_address_name) {
+            addressHtml += `<div style="font-size: 15px; margin-bottom: 8px;"><strong>📍 ${kakao.address.road_address_name}</strong></div>`;
+            addressHtml += `<div style="color: #888; font-size: 13px;">지번: ${kakao.address.address_name}</div>`;
+          } else {
+            // 도로명 주소가 없으면 지번만
+            addressHtml += `<div style="font-size: 15px; margin-bottom: 8px;"><strong>📮 ${kakao.address.address_name}</strong></div>`;
+          }
+
+          // GPS 좌표 표시 (정확도 확인용)
+          if (exif.lat && exif.lng) {
+            addressHtml += `<div style="margin-top: 8px; color: #667eea; font-size: 12px; font-family: monospace;">
+               📌 GPS: ${exif.lat.toFixed(6)}, ${exif.lng.toFixed(6)}
+             </div>`;
+          }
+
+          addressHtml += `<div style="margin-top: 5px; color: #999; font-size: 11px;">`;
+          addressHtml += `${kakao.address.region_1depth} > ${kakao.address.region_2depth} > ${kakao.address.region_3depth}`;
+          addressHtml += `</div>`;
+
+          addressTextDiv.innerHTML = addressHtml;
+          addressInfoDiv.style.display = "block";
+        } else {
+          addressInfoDiv.style.display = "none";
+        }
+
+        // === 탭 표시 여부 결정 ===
+        const resultTabsDiv = document.getElementById("resultTabs");
+        const candidates = kakao.restaurant_candidates || [];
+
+        if (candidates.length > 0) {
+          resultTabsDiv.style.display = "flex";
+        } else {
+          resultTabsDiv.style.display = "none";
+        }
+
+        // AI 탭은 클릭 시 로드
+
+        // === 기본 탭: Kakao 원본 리스트 (거리순만) ===
+        const basicRestaurantsInfoDiv = document.getElementById(
+          "basicRestaurantsInfo"
+        );
+        const basicRestaurantsListDiv = document.getElementById(
+          "basicRestaurantsList"
+        );
+        const basicRestaurantCountSpan = document.getElementById(
+          "basicRestaurantCount"
+        );
+
+        if (candidates.length > 0) {
+          basicRestaurantCountSpan.textContent = candidates.length;
+
+          let basicRestaurantsHtml = "";
+          candidates.forEach((restaurant, index) => {
+            const restaurantJson = JSON.stringify(restaurant).replace(
+              /"/g,
+              "&quot;"
+            );
+            basicRestaurantsHtml += `
+                        <div class="restaurant-item" onclick='loadRestaurantReviews(${restaurantJson})' style="cursor: pointer;">
+                            <div class="restaurant-name">
+                                ${index + 1}. <a href="${
+              restaurant.place_url
+            }" target="_blank" onclick="event.stopPropagation()">${
+              restaurant.name
+            }</a>
+                            </div>
+                            <div class="restaurant-meta">
+                                <span class="restaurant-distance">${
+                                  restaurant.distance
+                                }m</span>
+                                ${restaurant.category_name}
+                            </div>
+                            <div class="restaurant-meta">
+                                📍 ${
+                                  restaurant.road_address_name ||
+                                  restaurant.address_name
+                                }
+                            </div>
+                            ${
+                              restaurant.phone
+                                ? `<div class="restaurant-meta">📞 ${restaurant.phone}</div>`
+                                : ""
+                            }
+                            <div style="margin-top: 8px; font-size: 12px; color: #667eea; text-align: center;">
+                                💬 클릭하면 다른 사람들의 평가를 볼 수 있어요
+                            </div>
+                        </div>
+                    `;
+          });
+
+          basicRestaurantsListDiv.innerHTML = basicRestaurantsHtml;
+          basicRestaurantsInfoDiv.style.display = "block";
+        } else if (exif.lat && exif.lng) {
+          // GPS는 있지만 식당이 없는 경우
+          basicRestaurantCountSpan.textContent = "0";
+          basicRestaurantsListDiv.innerHTML =
+            '<div class="no-data">주변에 음식점이 없습니다.</div>';
+          basicRestaurantsInfoDiv.style.display = "block";
+        } else {
+          // GPS 데이터 없음
+          basicRestaurantsInfoDiv.style.display = "none";
+        }
+
+        // 전체 응답 JSON
+        jsonResponse.textContent = JSON.stringify(data, null, 2);
+
+        // 이미지 미리보기
+        previewImage.src = data.url;
+
+        // 메뉴 추론 표시
+        displayMenuInference(data.menu_inference);
+
+        // 질문 2개 UI 활성화
+        const recordCompletion = document.getElementById("recordCompletion");
+        const recordCard = document.getElementById("recordCard");
+
+        // GPS 데이터가 있으면 질문 2개 UI 활성화
+        if (exif.lat && exif.lng) {
+          recordCompletion.style.display = "block";
+          // 기존 입력 초기화
+          document.getElementById("questionGood").value = "";
+          document.getElementById("questionBad").value = "";
+          // 기록 카드 숨기기
+          recordCard.style.display = "none";
+        } else {
+          recordCompletion.style.display = "none";
+          recordCard.style.display = "none";
+        }
+      }
+
+      // 메뉴 추론 표시 함수
+      function displayMenuInference(menuInference) {
+        const menuSection = document.getElementById("menuInferenceSection");
+        const menuCandidatesDiv = document.getElementById("menuCandidatesDiv");
+        const menuCandidates = document.getElementById("menuCandidates");
+        const menuDetectedItems = document.getElementById("menuDetectedItems");
+        const menuDetectedItemsText = document.getElementById(
+          "menuDetectedItemsText"
+        );
+        const menuNote = document.getElementById("menuNote");
+        const menuCustomInput = document.getElementById("menuCustomInput");
+        const selectedMenuDisplay = document.getElementById(
+          "selectedMenuDisplay"
+        );
+        const menuPlaceInfo = document.getElementById("menuPlaceInfo");
+        const menuPlaceName = document.getElementById("menuPlaceName");
+
+        // 메뉴 추론 초기화
+        selectedMenuName = null;
+        menuCustomInput.value = "";
+        selectedMenuDisplay.style.display = "none";
+
+        if (!menuInference || menuInference.error) {
+          menuSection.style.display = "none";
+          return;
+        }
+
+        menuSection.style.display = "block";
+
+        // 선택된 음식점 표시
+        if (
+          uploadedData &&
+          uploadedData.prediction &&
+          uploadedData.prediction.predicted_place
+        ) {
+          const place = uploadedData.prediction.predicted_place;
+          menuPlaceName.textContent = `${place.name} (${place.category_name})`;
+          menuPlaceInfo.style.display = "block";
+        } else {
+          menuPlaceInfo.style.display = "none";
+        }
+
+        // 메뉴 후보 버튼
+        if (
+          menuInference.menu_candidates &&
+          menuInference.menu_candidates.length > 0
+        ) {
+          menuCandidatesDiv.style.display = "block";
+          menuCandidates.innerHTML = "";
+
+          menuInference.menu_candidates.forEach((menu, index) => {
+            const btn = document.createElement("button");
+            btn.className = "menu-btn";
+            btn.type = "button";
+            btn.innerHTML = `
+              <span>${menu.name}</span>
+              <span class="menu-confidence">${Math.round(
+                menu.confidence * 100
+              )}%</span>
+            `;
+            btn.onclick = () => selectMenu(menu.name, btn);
+            menuCandidates.appendChild(btn);
+          });
+        } else {
+          menuCandidatesDiv.style.display = "none";
+        }
+
+        // 보이는 항목
+        if (
+          menuInference.detected_items &&
+          menuInference.detected_items.length > 0
+        ) {
+          menuDetectedItems.style.display = "block";
+          menuDetectedItemsText.textContent =
+            menuInference.detected_items.join(", ");
+        } else {
+          menuDetectedItems.style.display = "none";
+        }
+
+        // GPT 원문 응답 표시 (note 또는 raw_response)
+        const gptResponse = menuInference.raw_response || menuInference.note;
+        if (gptResponse) {
+          // 줄바꿈을 <br>로 변환하여 표시
+          menuNote.innerHTML = `<div style="white-space: pre-wrap; line-height: 1.6; color: #333;">${gptResponse}</div>`;
+          menuNote.style.display = "block";
+        } else {
+          menuNote.textContent = "";
+          menuNote.style.display = "none";
+        }
+      }
+
+      // 메뉴 선택 함수
+      function selectMenu(menuName, button) {
+        // 모든 버튼 선택 해제
+        document.querySelectorAll(".menu-btn").forEach((btn) => {
+          btn.classList.remove("selected");
+        });
+
+        // 선택된 버튼 강조
+        if (button) {
+          button.classList.add("selected");
+        }
+
+        // 선택된 메뉴 저장
+        selectedMenuName = menuName;
+        updateSelectedMenuDisplay();
+      }
+
+      // 메뉴 직접 입력 이벤트
+      document
+        .getElementById("menuCustomInput")
+        .addEventListener("input", (e) => {
+          const customValue = e.target.value.trim();
+
+          if (customValue) {
+            // 직접 입력이 있으면 버튼 선택 해제
+            document.querySelectorAll(".menu-btn").forEach((btn) => {
+              btn.classList.remove("selected");
+            });
+            selectedMenuName = customValue;
+          } else {
+            // 직접 입력 비우면 null로
+            selectedMenuName = null;
+          }
+
+          updateSelectedMenuDisplay();
+        });
+
+      // 선택된 메뉴 표시 업데이트
+      function updateSelectedMenuDisplay() {
+        const selectedMenuDisplay = document.getElementById(
+          "selectedMenuDisplay"
+        );
+        const selectedMenuText = document.getElementById("selectedMenuText");
+
+        if (selectedMenuName) {
+          selectedMenuText.textContent = selectedMenuName;
+          selectedMenuDisplay.style.display = "block";
+        } else {
+          selectedMenuDisplay.style.display = "none";
+        }
+      }
+
+      // 기록 생성 함수
+      async function generateRecord() {
+        const questionGood = document
+          .getElementById("questionGood")
+          .value.trim();
+        const questionBad = document.getElementById("questionBad").value.trim();
+        const composeBtn = document.getElementById("composeBtn");
+        const recordCard = document.getElementById("recordCard");
+
+        // 유효성 검사
+        if (!questionGood) {
+          alert("좋았던 점을 입력해주세요!");
+          return;
+        }
+
+        if (!uploadedData) {
+          alert("먼저 이미지를 업로드해주세요!");
+          return;
+        }
+
+        // 버튼 비활성화
+        composeBtn.disabled = true;
+        composeBtn.textContent = "🤖 생성 중...";
+
+        try {
+          // 선택된 식당 (predicted_place 또는 첫 번째 후보)
+          let selectedPlace = null;
+          const prediction = uploadedData.prediction || {};
+          const kakao = uploadedData.kakao || {};
+
+          if (prediction.predicted_place) {
+            selectedPlace = prediction.predicted_place;
+          } else if (
+            kakao.restaurant_candidates &&
+            kakao.restaurant_candidates.length > 0
+          ) {
+            selectedPlace = kakao.restaurant_candidates[0];
+          }
+
+          // 요청 데이터 구성
+          const requestData = {
+            place: selectedPlace,
+            address: kakao.address,
+            taken_at: uploadedData.exif.taken_at,
+            meal_time: uploadedData.meal_time,
+            food_inference: uploadedData.food_inference,
+            menu_name: selectedMenuName, // 선택된 메뉴
+            user_answers: {
+              good: questionGood,
+              bad: questionBad,
+            },
+          };
+
+          // API 호출
+          const response = await fetch("/api/compose/record", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify(requestData),
+          });
+
+          const result = await response.json();
+
+          if (response.ok && result.record) {
+            // 기록 카드 표시
+            displayRecordCard(result.record);
+            recordCard.style.display = "block";
+
+            // 기록 카드로 스크롤
+            recordCard.scrollIntoView({ behavior: "smooth", block: "start" });
+          } else {
+            throw new Error(result.error?.message || "기록 생성 실패");
+          }
+        } catch (error) {
+          alert(`기록 생성 실패: ${error.message}`);
+        } finally {
+          composeBtn.disabled = false;
+          composeBtn.textContent = "🎨 요약 생성";
+        }
+      }
+
+      // 기록 카드 표시 함수
+      function displayRecordCard(record) {
+        // 제목
+        document.getElementById("recordTitle").textContent = record.title || "";
+
+        // 한 줄 요약
+        document.getElementById("recordOneline").textContent =
+          record.one_line || "";
+
+        // 태그
+        const recordTagsDiv = document.getElementById("recordTags");
+        recordTagsDiv.innerHTML = "";
+        if (record.tags && record.tags.length > 0) {
+          record.tags.forEach((tag) => {
+            const tagSpan = document.createElement("span");
+            tagSpan.className = "record-tag";
+            tagSpan.textContent = tag;
+            recordTagsDiv.appendChild(tagSpan);
+          });
+        }
+
+        // 좋았던 점
+        document.getElementById("recordGood").textContent = record.good || "";
+
+        // 아쉬운 점
+        const recordBadSection = document.getElementById("recordBadSection");
+        const recordBadDiv = document.getElementById("recordBad");
+        if (record.bad) {
+          recordBadDiv.textContent = record.bad;
+          recordBadSection.style.display = "block";
+        } else {
+          recordBadSection.style.display = "none";
+        }
+
+        // 요약 bullets
+        const recordBulletsUl = document.getElementById("recordBullets");
+        recordBulletsUl.innerHTML = "";
+        if (record.summary_bullets && record.summary_bullets.length > 0) {
+          record.summary_bullets.forEach((bullet) => {
+            const li = document.createElement("li");
+            li.textContent = bullet;
+            recordBulletsUl.appendChild(li);
+          });
+        }
+
+        // 공유용 캡션
+        document.getElementById("shareCaption").textContent =
+          record.share_caption || "";
+      }
+
+      // 캡션 복사 함수
+      function copyCaption() {
+        const caption = document.getElementById("shareCaption").textContent;
+
+        // 클립보드에 복사
+        navigator.clipboard
+          .writeText(caption)
+          .then(() => {
+            // 버튼 텍스트 변경 (피드백)
+            const btn = event.target;
+            const originalText = btn.textContent;
+            btn.textContent = "✅ 복사됨!";
+
+            setTimeout(() => {
+              btn.textContent = originalText;
+            }, 2000);
+          })
+          .catch((err) => {
+            alert("복사 실패: " + err.message);
+          });
+      }
+
+      // 폼 제출
+      uploadForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+
+        const file = fileInput.files[0];
+        if (!file) return;
+
+        // UI 초기화
+        result.classList.remove("show");
+        errorDiv.classList.remove("show");
+        loading.classList.add("show");
+        uploadBtn.disabled = true;
+
+        const formData = new FormData();
+        formData.append("image", file);
+
+        try {
+          // 메뉴 추론 체크박스 상태 확인
+          const enableMenu =
+            document.getElementById("enableMenuCheckbox").checked;
+          const menuParam = enableMenu ? "&enable_menu=true&menu_top_k=5" : "";
+
+          // Place 분석 API 호출 (EXIF + Kakao, AI 제외, 메뉴는 옵션)
+          const response = await fetch(
+            `/api/analyze/place?radius_m=150&size=15&skip_ai=true${menuParam}`,
+            {
+              method: "POST",
+              body: formData,
+            }
+          );
+
+          const data = await response.json();
+
+          if (response.ok) {
+            // 성공 - 전체 데이터 표시
+            displayData(data);
+            result.classList.add("show");
+          } else {
+            // 에러
+            throw new Error(data.detail || "업로드 실패");
+          }
+        } catch (error) {
+          errorDiv.textContent = `❌ 오류: ${error.message}`;
+          errorDiv.classList.add("show");
+        } finally {
+          loading.classList.remove("show");
+          uploadBtn.disabled = false;
+        }
+      });
+
+      // ========== 리뷰 추천 기능 ==========
+
+      // 리뷰 로드 함수
+      async function loadRestaurantReviews(place) {
+        if (!place || !place.name) {
+          return;
+        }
+
+        currentRestaurantForReviews = place;
+        const reviewSection = document.getElementById("reviewSuggestions");
+        const goodChips = document.getElementById("goodReviewChips");
+        const badChips = document.getElementById("badReviewChips");
+
+        // 로딩 표시
+        reviewSection.style.display = "block";
+        goodChips.innerHTML =
+          '<div style="color: #999; font-size: 13px;">로딩 중...</div>';
+        badChips.innerHTML =
+          '<div style="color: #999; font-size: 13px;">로딩 중...</div>';
+
+        try {
+          const location =
+            uploadedData?.kakao?.address?.road_address_name ||
+            uploadedData?.kakao?.address?.address_name ||
+            "서울";
+          const category = place.category_name || "";
+
+          const response = await fetch(
+            `/api/analyze/reviews?place_name=${encodeURIComponent(
+              place.name
+            )}&location=${encodeURIComponent(
+              location
+            )}&category=${encodeURIComponent(category)}`
+          );
+
+          const data = await response.json();
+
+          if (response.ok) {
+            displayReviews(data);
+          } else {
+            throw new Error(data.error?.message || "리뷰 로드 실패");
+          }
+        } catch (error) {
+          console.error("리뷰 로드 실패:", error);
+          goodChips.innerHTML =
+            '<div style="color: #e74c3c; font-size: 13px;">리뷰 로드 실패</div>';
+          badChips.innerHTML = "";
+        }
+      }
+
+      // 리뷰 표시 함수
+      function displayReviews(reviewData) {
+        const goodChips = document.getElementById("goodReviewChips");
+        const badChips = document.getElementById("badReviewChips");
+
+        // 좋은 점
+        if (reviewData.good_reviews && reviewData.good_reviews.length > 0) {
+          goodChips.innerHTML = "";
+          reviewData.good_reviews.forEach((review) => {
+            const chip = document.createElement("span");
+            chip.className = "review-chip good";
+            chip.textContent = review;
+            chip.onclick = () => {
+              document.getElementById("questionGood").value = review;
+            };
+            goodChips.appendChild(chip);
+          });
+        } else {
+          goodChips.innerHTML =
+            '<div style="color: #999; font-size: 13px;">리뷰가 없습니다</div>';
+        }
+
+        // 아쉬운 점
+        if (reviewData.bad_reviews && reviewData.bad_reviews.length > 0) {
+          badChips.innerHTML = "";
+          reviewData.bad_reviews.forEach((review) => {
+            const chip = document.createElement("span");
+            chip.className = "review-chip bad";
+            chip.textContent = review;
+            chip.onclick = () => {
+              document.getElementById("questionBad").value = review;
+            };
+            badChips.appendChild(chip);
+          });
+        } else {
+          badChips.innerHTML =
+            '<div style="color: #999; font-size: 13px;">특별한 불만 사항이 없습니다</div>';
+        }
+      }
+
+      // displayData 함수 수정 - 첫 번째 식당 자동 선택 시 리뷰 로드
+      const originalDisplayData = displayData;
+      displayData = function (data) {
+        originalDisplayData(data);
+
+        // 첫 번째 식당이 있으면 자동으로 리뷰 로드
+        const firstPlace =
+          data.prediction?.predicted_place ||
+          data.kakao?.restaurant_candidates?.[0];
+        if (firstPlace) {
+          setTimeout(() => {
+            loadRestaurantReviews(firstPlace);
+          }, 500);
+        }
+      };
+    </script>
+  </body>
+</html>
